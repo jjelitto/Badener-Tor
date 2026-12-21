@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#000000">
-  <title>Baden, Badener Tor → Bahnhof West</title>
+  <title>Baden, Badener Tor</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23000000'/%3E%3Crect x='22' y='20' width='56' height='50' rx='10' fill='%23ffd000'/%3E%3Crect x='28' y='28' width='44' height='22' rx='4' fill='%23000000'/%3E%3Ccircle cx='34' cy='60' r='4.5' fill='%23000000'/%3E%3Ccircle cx='66' cy='60' r='4.5' fill='%23000000'/%3E%3Crect x='28' y='70' width='12' height='10' rx='3' fill='%23ffd000'/%3E%3Crect x='60' y='70' width='12' height='10' rx='3' fill='%23ffd000'/%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23000000'/%3E%3Crect x='22' y='20' width='56' height='50' rx='10' fill='%23ffd000'/%3E%3Crect x='28' y='28' width='44' height='22' rx='4' fill='%23000000'/%3E%3Ccircle cx='34' cy='60' r='4.5' fill='%23000000'/%3E%3Ccircle cx='66' cy='60' r='4.5' fill='%23000000'/%3E%3Crect x='28' y='70' width='12' height='10' rx='3' fill='%23ffd000'/%3E%3Crect x='60' y='70' width='12' height='10' rx='3' fill='%23ffd000'/%3E%3C/svg%3E">
   <style>
@@ -39,7 +39,6 @@
       flex-direction: column;
     }
 
-    /* Kopfzeile */
     header {
       background-color: var(--bg-black);
       border-bottom: 2px solid var(--accent-yellow);
@@ -74,7 +73,6 @@
       font-weight: 700;
     }
 
-    /* Rechts: Reset-Pill + Uhr */
     .right-controls {
       display: flex;
       align-items: center;
@@ -94,15 +92,10 @@
       display: none;
       align-items: center;
       gap: 0.4vw;
-      box-shadow: 0 0 12px rgba(255, 208, 0, 0.25);
     }
 
     .reset-btn.visible {
       display: inline-flex;
-    }
-
-    .reset-btn:active {
-      transform: scale(0.96);
     }
 
     .clock-box {
@@ -116,7 +109,6 @@
       font-size: clamp(1.5rem, 4.3vh, 2.8rem);
       font-weight: 700;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
     }
 
     .status-line {
@@ -143,7 +135,6 @@
       background-color: var(--accent-delay);
     }
 
-    /* Tabellen-Spaltenköpfe */
     .table-head {
       display: grid;
       grid-template-columns: 12% 34% 22% 18% 14%;
@@ -164,7 +155,6 @@
       text-align: right;
     }
 
-    /* Scrollbare Abfahrtsliste */
     main {
       flex: 1;
       overflow-y: auto;
@@ -190,7 +180,6 @@
       border-bottom: 1px solid var(--border-subtle);
     }
 
-    /* Linien-Badge */
     .line-badge {
       display: inline-flex;
       align-items: center;
@@ -201,12 +190,10 @@
       border-radius: 6px;
       font-size: clamp(1.05rem, 3vh, 1.9rem);
       font-weight: 800;
-      letter-spacing: -0.02em;
       color: #ffffff;
       background-color: #0055a5;
     }
 
-    /* Offizielle Linienfarben RVBW Baden & PostAuto */
     .line-1   { background-color: #e30613; color: #ffffff; }
     .line-2   { background-color: #0072bc; color: #ffffff; }
     .line-3   { background-color: #009640; color: #ffffff; }
@@ -221,7 +208,6 @@
     .line-12  { background-color: #5bc5f2; color: #000000; }
     .line-pag { background-color: #ffcc00; color: #000000; }
 
-    /* Ziel */
     .destination {
       font-size: clamp(1.1rem, 3.1vh, 2rem);
       font-weight: 600;
@@ -231,7 +217,6 @@
       padding-right: 1vw;
     }
 
-    /* Abfahrt & Ankunft */
     .time-col {
       text-align: right;
       font-variant-numeric: tabular-nums;
@@ -264,7 +249,6 @@
       color: #ff8a80;
     }
 
-    /* Countdown in Minuten */
     .countdown {
       text-align: right;
       font-size: clamp(1.35rem, 3.8vh, 2.5rem);
@@ -297,7 +281,6 @@
       cursor: pointer;
     }
 
-    /* KOMPAKTE EINZEILIGE HOCHFORMAT-OPTIMIERUNG (OHNE ÜBERLAUF) */
     @media (orientation: portrait) {
       header {
         padding: 12px 10px;
@@ -324,7 +307,6 @@
         font-size: 0.75rem;
       }
 
-      /* fr-Einheiten verhindern, dass column-gap den Bildschirm rechts sprengt */
       .table-head,
       .row {
         grid-template-columns: 40px minmax(0, 1.35fr) 68px 56px 38px;
@@ -337,7 +319,6 @@
         font-size: 0.65rem;
         padding-top: 7px;
         padding-bottom: 7px;
-        letter-spacing: 0.02em;
       }
 
       .row {
@@ -391,8 +372,7 @@
     </div>
 
     <div class="right-controls">
-      <button class="reset-btn" id="resetBtn" title="Zurück nach oben">↑ Jetzt</button>
-
+      <button class="reset-btn" id="resetBtn">↑ Jetzt</button>
       <div class="clock-box">
         <div class="clock" id="clock">--:--:--</div>
         <div class="status-line">
@@ -416,34 +396,27 @@
   </main>
 
   <script>
-    // ==========================================
-    // KONFIGURATION
-    // ==========================================
-    const FROM_STATION       = "Baden, Badener Tor";
-    const TO_STATION         = "Baden, Bahnhof West";
-    const CACHE_KEY          = "badener_tor_cache_v1";
-    const MAX_ROWS           = 24;
-    const REFRESH_MS         = 30000;
-    const RETRY_MS           = 5000;
-    const FETCH_TIMEOUT_MS   = 8000;
-    const SCROLL_RESET_MS    = 45000;
-    const MIN_WALK_MINUTES   = 1;
-    const LOOKBACK_MINUTES   = 10;
+    const FROM_STATION     = "Baden, Badener Tor";
+    const TO_STATION       = "Baden, Bahnhof West";
+    const CACHE_KEY        = "badener_tor_cache_v1";
+    const MAX_ROWS         = 24;
+    const REFRESH_MS       = 30000;
+    const RETRY_MS         = 5000;
+    const FETCH_TIMEOUT_MS = 8000;
+    const SCROLL_RESET_MS  = 45000;
+    const MIN_WALK_MINUTES = 1;
+    const LOOKBACK_MINUTES = 10;
 
-    const board = document.getElementById("board");
-    const resetBtn = document.getElementById("resetBtn");
+    const board      = document.getElementById("board");
+    const resetBtn   = document.getElementById("resetBtn");
     const statusText = document.getElementById("statusText");
-    const liveDot = document.getElementById("liveDot");
+    const liveDot    = document.getElementById("liveDot");
 
     let scrollResetTimer = null;
     let hasLoadedOnce = false;
     let nextFetchTimer = null;
     let isFetching = false;
-    let cachedItems = [];
 
-    // ==========================================
-    // UHRZEIT & WAKE LOCK / VOLLBILD
-    // ==========================================
     function updateClock() {
       const now = new Date();
       document.getElementById("clock").textContent = now.toLocaleTimeString("de-CH", {
@@ -455,11 +428,10 @@
     setInterval(updateClock, 1000);
     updateClock();
 
-    let wakeLock = null;
     async function requestWakeLock() {
       try {
         if ("wakeLock" in navigator) {
-          wakeLock = await navigator.wakeLock.request("screen");
+          await navigator.wakeLock.request("screen");
         }
       } catch (err) {}
     }
@@ -482,9 +454,6 @@
 
     window.addEventListener("online", () => scheduleFetch(500));
 
-    // ==========================================
-    // SCROLL-VERHALTEN & RESET
-    // ==========================================
     function resetScrollToNow() {
       board.scrollTo({ top: 0, behavior: "smooth" });
       resetBtn.classList.remove("visible");
@@ -507,9 +476,6 @@
       resetScrollToNow();
     });
 
-    // ==========================================
-    // HILFSFUNKTIONEN
-    // ==========================================
     function formatHHMM(isoString) {
       if (!isoString) return "--:--";
       const d = new Date(isoString);
@@ -537,12 +503,12 @@
     }
 
     function getBadgeClass(section, lineNum) {
-      const operator = (section?.journey?.operator || "").toUpperCase();
+      const operator = (section && section.journey && section.journey.operator ? section.journey.operator : "").toUpperCase();
       const numInt = parseInt(lineNum, 10);
       if (operator === "PAG" || (numInt >= 300 && numInt <= 399)) {
         return "line-pag";
       }
-      return `line-${lineNum}`;
+      return "line-" + lineNum;
     }
 
     function formatQueryParams(targetDate) {
@@ -551,7 +517,7 @@
       const dd = String(targetDate.getDate()).padStart(2, "0");
       const hh = String(targetDate.getHours()).padStart(2, "0");
       const min = String(targetDate.getMinutes()).padStart(2, "0");
-      return { date: `${yyyy}-${mm}-${dd}`, time: `${hh}:${min}` };
+      return { date: yyyy + "-" + mm + "-" + dd, time: hh + ":" + min };
     }
 
     function scheduleFetch(delayMs) {
@@ -563,37 +529,43 @@
       const items = [];
       const seenKeys = new Set();
 
-      for (const conn of connections) {
-        const busSection = (conn.sections || []).find(s => s.journey !== null);
+      for (let i = 0; i < connections.length; i++) {
+        const conn = connections[i];
+        const sections = conn.sections || [];
+        let busSection = null;
+        for (let j = 0; j < sections.length; j++) {
+          if (sections[j].journey !== null) {
+            busSection = sections[j];
+            break;
+          }
+        }
         if (!busSection) continue;
 
         const depPlannedStr = busSection.departure.departure;
         const lineNum = getLineNumber(busSection);
-        const uniqueKey = `${depPlannedStr}_${lineNum}`;
+        const uniqueKey = depPlannedStr + "_" + lineNum;
         if (seenKeys.has(uniqueKey)) continue;
         seenKeys.add(uniqueKey);
 
         const depDelay = busSection.departure.delay || 0;
-        const depRealDate = busSection.departure.prognosis?.departure
-          ? new Date(busSection.departure.prognosis.departure)
-          : addMinutes(depPlannedStr, depDelay);
+        const depProg = busSection.departure.prognosis && busSection.departure.prognosis.departure;
+        const depRealDate = depProg ? new Date(depProg) : addMinutes(depPlannedStr, depDelay);
         if (!depRealDate) continue;
 
         const arrPlannedStr = busSection.arrival.arrival;
         const arrDelay = busSection.arrival.delay !== null ? busSection.arrival.delay : depDelay;
-        const arrRealDate = busSection.arrival.prognosis?.arrival
-          ? new Date(busSection.arrival.prognosis.arrival)
-          : addMinutes(arrPlannedStr, arrDelay);
+        const arrProg = busSection.arrival.prognosis && busSection.arrival.prognosis.arrival;
+        const arrRealDate = arrProg ? new Date(arrProg) : addMinutes(arrPlannedStr, arrDelay);
 
         items.push({
-          lineNum,
+          lineNum: lineNum,
           badgeClass: getBadgeClass(busSection, lineNum),
           destination: busSection.journey.to || TO_STATION,
           depPlanned: formatHHMM(depPlannedStr),
-          depDelay,
+          depDelay: depDelay,
           arrPlanned: formatHHMM(arrPlannedStr),
           arrReal: arrRealDate ? arrRealDate.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" }) : formatHHMM(arrPlannedStr),
-          arrDelay,
+          arrDelay: arrDelay,
           sortTime: depRealDate.getTime()
         });
       }
@@ -605,7 +577,7 @@
       const seen = new Set();
       const filtered = items
         .filter(item => {
-          const key = `${item.sortTime}_${item.lineNum}`;
+          const key = item.sortTime + "_" + item.lineNum;
           if (seen.has(key)) return false;
           seen.add(key);
           return item.sortTime >= reachableCutoffMs;
@@ -616,58 +588,50 @@
       const prevScrollTop = board.scrollTop;
 
       if (filtered.length === 0) {
-        board.innerHTML = `<div class="message-box">Aktuell keine erreichbaren Busverbindungen gefunden.</div>`;
+        board.innerHTML = '<div class="message-box">Aktuell keine erreichbaren Busverbindungen gefunden.</div>';
       } else {
         board.innerHTML = filtered.map(item => {
           const diffMin = Math.max(1, Math.round((item.sortTime - nowMs) / 60000));
-          const depDelayHtml = item.depDelay > 0 ? `<span class="delay-tag">+${item.depDelay}'</span>` : "";
+          const depDelayHtml = item.depDelay > 0 ? '<span class="delay-tag">+' + item.depDelay + "'</span>" : "";
           const arrMainTime = item.arrDelay > 0 ? item.arrReal : item.arrPlanned;
           const arrSubHtml = item.arrDelay > 0
-            ? `<div class="time-sub delayed">${item.arrPlanned} (+${item.arrDelay}')</div>`
-            : `<div class="time-sub">pünktlich</div>`;
+            ? '<div class="time-sub delayed">' + item.arrPlanned + ' (+' + item.arrDelay + "')</div>"
+            : '<div class="time-sub">pünktlich</div>';
           const countdownClass = diffMin <= 1 ? "countdown now" : "countdown";
 
-          return `
-            <div class="row">
-              <div><span class="line-badge ${item.badgeClass}">${item.lineNum}</span></div>
-              <div class="destination">${item.destination}</div>
-              <div class="time-col">
-                <div class="time-main">${item.depPlanned}${depDelayHtml}</div>
-                <div class="time-sub">${item.depDelay > 0 ? 'eff. ' + formatHHMM(addMinutesFromHHMM(item.depPlanned, item.depDelay)) : 'Plan'}</div>
-              </div>
-              <div class="time-col">
-                <div class="time-main">${arrMainTime}</div>
-                ${arrSubHtml}
-              </div>
-              <div class="${countdownClass}">${diffMin}'</div>
-            </div>
-          `;
+          return (
+            '<div class="row">' +
+              '<div><span class="line-badge ' + item.badgeClass + '">' + item.lineNum + '</span></div>' +
+              '<div class="destination">' + item.destination + '</div>' +
+              '<div class="time-col">' +
+                '<div class="time-main">' + item.depPlanned + depDelayHtml + '</div>' +
+                '<div class="time-sub">' + (item.depDelay > 0 ? 'eff. ' + formatHHMM(addMinutesFromHHMM(item.depPlanned, item.depDelay)) : 'Plan') + '</div>' +
+              '</div>' +
+              '<div class="time-col">' +
+                '<div class="time-main">' + arrMainTime + '</div>' +
+                arrSubHtml +
+              '</div>' +
+              '<div class="' + countdownClass + '">' + diffMin + "'</div>" +
+            '</div>'
+          );
         }).join("");
       }
 
       board.scrollTop = prevScrollTop;
     }
 
-    // ==========================================
-    // SOFORTSTART AUS LOCALSTORAGE-CACHE
-    // ==========================================
     try {
       const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
       if (saved && Array.isArray(saved.items) && saved.items.length > 0) {
-        cachedItems = saved.items;
-        renderItems(cachedItems, Date.now());
+        renderItems(saved.items, Date.now());
         hasLoadedOnce = true;
         statusText.textContent = "Cache • aktualisiere…";
       }
     } catch (e) {}
 
-    // ==========================================
-    // DATEN ABRUFEN (PROGRESSIV & SCHNELL)
-    // ==========================================
     async function fetchBatch(targetDate) {
-      const { date, time } = formatQueryParams(targetDate);
-      const url = `https://transport.opendata.ch/v1/connections?from=${encodeURIComponent(FROM_STATION)}&to=${encodeURIComponent(TO_STATION)}&date=${date}&time=${time}&limit=16`;
-
+      const q = formatQueryParams(targetDate);
+      const url = "https://transport.opendata.ch/v1/connections?from=" + encodeURIComponent(FROM_STATION) + "&to=" + encodeURIComponent(TO_STATION) + "&date=" + q.date + "&time=" + q.time + "&limit=16";
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
@@ -702,17 +666,18 @@
         });
 
         const batch2Promise = fetchBatch(later).then(raw2 => parseConnections(raw2));
-
         const results = await Promise.allSettled([batch1Promise, batch2Promise]);
-        const merged = results
-          .filter(r => r.status === "fulfilled")
-          .flatMap(r => r.value);
-
-        if (merged.length === 0) {
-          throw results[0]?.reason || new Error("Keine Antwort von der API");
+        const merged = [];
+        for (let i = 0; i < results.length; i++) {
+          if (results[i].status === "fulfilled") {
+            merged.push(...results[i].value);
+          }
         }
 
-        cachedItems = merged;
+        if (merged.length === 0) {
+          throw new Error("Keine Antwort von der API");
+        }
+
         renderItems(merged, Date.now());
         hasLoadedOnce = true;
 
@@ -724,18 +689,13 @@
         statusText.textContent = "Live • " + new Date().toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
         scheduleFetch(REFRESH_MS);
       } catch (err) {
-        console.error(err);
         liveDot.classList.remove("loading");
         liveDot.classList.add("error");
-        const reason = err?.name === "AbortError" ? "Timeout" : "Verbindungsfehler";
-        statusText.textContent = `${reason} – Retry…`;
+        const reason = err && err.name === "AbortError" ? "Timeout" : "Verbindungsfehler";
+        statusText.textContent = reason + " – Retry…";
 
         if (!hasLoadedOnce) {
-          board.innerHTML = `
-            <div class="message-box" onclick="scheduleFetch(0)">
-              <div>${reason} beim Laden</div>
-              <div style="font-size: 0.9rem; color: #ffd000;">Neuer Versuch läuft (oder tippen)</div>
-            </div>`;
+          board.innerHTML = '<div class="message-box" onclick="scheduleFetch(0)"><div>' + reason + ' beim Laden</div><div style="font-size:0.9rem;color:#ffd000;">Neuer Versuch läuft (oder tippen)</div></div>';
         }
         scheduleFetch(RETRY_MS);
       } finally {
