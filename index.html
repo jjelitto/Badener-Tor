@@ -46,7 +46,7 @@
       justify-content: space-between;
       align-items: center;
       flex-shrink: 0;
-      gap: 12px;
+      gap: 10px;
     }
 
     .station-info {
@@ -137,7 +137,7 @@
       background-color: var(--accent-delay);
     }
 
-    /* Tabellen-Spaltenköpfe (nur Querformat) */
+    /* Tabellen-Spaltenköpfe */
     .table-head {
       display: grid;
       grid-template-columns: 12% 34% 22% 18% 14%;
@@ -235,10 +235,6 @@
       justify-content: center;
     }
 
-    .mobile-label {
-      display: none;
-    }
-
     .time-main {
       font-size: clamp(1.1rem, 3vh, 1.9rem);
       font-weight: 700;
@@ -293,110 +289,82 @@
     }
 
     /* ==========================================
-       OPTIMIERUNG FÜR HOCHFORMAT (2-Zeilen-Layout)
+       KOMPAKTE EINZEILIGE HOCHFORMAT-OPTIMIERUNG
        ========================================== */
     @media (orientation: portrait) {
       header {
-        padding: 14px 16px;
+        padding: 12px 10px;
       }
 
       .station-title {
-        font-size: 1.25rem;
+        font-size: 1.15rem;
       }
 
       .station-sub {
-        font-size: 0.85rem;
+        font-size: 0.78rem;
       }
 
       .clock {
-        font-size: 1.55rem;
+        font-size: 1.4rem;
       }
 
       .status-line {
-        font-size: 0.72rem;
+        font-size: 0.68rem;
       }
 
       .reset-btn {
-        padding: 6px 12px;
-        font-size: 0.8rem;
+        padding: 5px 10px;
+        font-size: 0.75rem;
       }
 
-      /* Tabellenkopf im Hochformat ausblenden, Labels stehen direkt bei den Zeiten */
+      .table-head,
+      .row {
+        grid-template-columns: 13% 34% 21% 20% 12%;
+        padding: 0 10px;
+        column-gap: 4px;
+      }
+
       .table-head {
-        display: none;
+        font-size: 0.65rem;
+        padding-top: 7px;
+        padding-bottom: 7px;
+        letter-spacing: 0.02em;
       }
 
       .row {
-        height: auto;
-        min-height: 82px;
-        padding: 12px 16px;
-        grid-template-columns: auto 1fr auto;
-        grid-template-areas:
-          "badge dest countdown"
-          "dep   arr  countdown";
-        column-gap: 12px;
-        row-gap: 8px;
-        align-items: center;
-      }
-
-      .cell-badge {
-        grid-area: badge;
+        height: calc(100% / 9); /* Ca. 9 kompakte Zeilen gleichzeitig sichtbar */
+        min-height: 52px;
       }
 
       .line-badge {
-        min-width: 2.6rem;
-        height: 1.7rem;
-        padding: 0 7px;
-        font-size: 1rem;
-        border-radius: 5px;
+        min-width: 2.2rem;
+        height: 1.5rem;
+        padding: 0 4px;
+        font-size: 0.85rem;
+        border-radius: 4px;
       }
 
       .destination {
-        grid-area: dest;
-        font-size: 1.05rem;
-        padding-right: 0;
-      }
-
-      .cell-dep {
-        grid-area: dep;
-        align-items: flex-start;
-        text-align: left;
-      }
-
-      .cell-arr {
-        grid-area: arr;
-        align-items: flex-start;
-        text-align: left;
-      }
-
-      .mobile-label {
-        display: inline;
-        font-size: 0.72rem;
-        color: var(--text-muted);
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        margin-right: 4px;
-        font-weight: 600;
+        font-size: 0.85rem;
+        padding-right: 4px;
       }
 
       .time-main {
-        font-size: 0.95rem;
-        gap: 5px;
-        white-space: nowrap;
+        font-size: 0.85rem;
+        gap: 2px;
       }
 
       .delay-tag {
-        font-size: 0.82rem;
+        font-size: 0.68rem;
       }
 
       .time-sub {
-        font-size: 0.74rem;
+        font-size: 0.6rem;
+        white-space: nowrap;
       }
 
       .countdown {
-        grid-area: countdown;
-        font-size: 1.55rem;
-        min-width: 44px;
+        font-size: 1.05rem;
       }
     }
   </style>
@@ -426,7 +394,7 @@
     <div>Linie</div>
     <div>Ziel</div>
     <div>Ab Tor</div>
-    <div>An Bhf West</div>
+    <div>An West</div>
     <div>In</div>
   </div>
 
@@ -637,55 +605,3 @@
             sortTime: depRealDate.getTime()
           });
         }
-
-        validRows.sort((a, b) => a.sortTime - b.sortTime);
-        const displayRows = validRows.slice(0, MAX_ROWS);
-
-        const prevScrollTop = board.scrollTop;
-
-        if (displayRows.length === 0) {
-          board.innerHTML = `<div class="message-box">Aktuell keine erreichbaren Busverbindungen gefunden.</div>`;
-        } else {
-          board.innerHTML = displayRows.map(item => {
-            const depDelayHtml = item.depDelay > 0 ? `<span class="delay-tag">+${item.depDelay}'</span>` : "";
-            const arrMainTime = item.arrDelay > 0 ? item.arrReal : item.arrPlanned;
-            const arrSubHtml = item.arrDelay > 0
-              ? `<div class="time-sub delayed">Plan ${item.arrPlanned} (+${item.arrDelay}')</div>`
-              : `<div class="time-sub">pünktlich</div>`;
-
-            const countdownClass = item.diffMin <= 1 ? "countdown now" : "countdown";
-
-            return `
-              <div class="row">
-                <div class="cell-badge"><span class="line-badge ${item.badgeClass}">${item.lineNum}</span></div>
-                <div class="destination">${item.destination}</div>
-                <div class="time-col cell-dep">
-                  <div class="time-main"><span class="mobile-label">Ab Tor</span>${item.depPlanned}${depDelayHtml}</div>
-                  <div class="time-sub">${item.depDelay > 0 ? 'eff. ' + formatHHMM(addMinutesFromHHMM(item.depPlanned, item.depDelay)) : 'Plan'}</div>
-                </div>
-                <div class="time-col cell-arr">
-                  <div class="time-main"><span class="mobile-label">An West</span>${arrMainTime}</div>
-                  ${arrSubHtml}
-                </div>
-                <div class="${countdownClass}">${item.diffMin}'</div>
-              </div>
-            `;
-          }).join("");
-        }
-
-        board.scrollTop = prevScrollTop;
-
-        liveDot.classList.remove("error");
-        statusText.textContent = "Live • " + now.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
-      } catch (err) {
-        console.error(err);
-        liveDot.classList.add("error");
-        statusText.textContent = "Verbindungsfehler – neuer Versuch…";
-      }
-    }
-
-    fetchConnections();
-    setInterval(fetchConnections, REFRESH_MS);
-  </script>
-</body>
-</html>
