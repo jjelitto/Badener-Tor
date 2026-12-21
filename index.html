@@ -46,6 +46,7 @@
       justify-content: space-between;
       align-items: center;
       flex-shrink: 0;
+      gap: 12px;
     }
 
     .station-info {
@@ -76,6 +77,7 @@
       display: flex;
       align-items: center;
       gap: 2vw;
+      flex-shrink: 0;
     }
 
     .reset-btn {
@@ -135,7 +137,7 @@
       background-color: var(--accent-delay);
     }
 
-    /* Tabellen-Spaltenköpfe */
+    /* Tabellen-Spaltenköpfe (nur Querformat) */
     .table-head {
       display: grid;
       grid-template-columns: 12% 34% 22% 18% 14%;
@@ -233,6 +235,10 @@
       justify-content: center;
     }
 
+    .mobile-label {
+      display: none;
+    }
+
     .time-main {
       font-size: clamp(1.1rem, 3vh, 1.9rem);
       font-weight: 700;
@@ -286,14 +292,111 @@
       padding: 2rem;
     }
 
-    /* Hochformat-Anpassung */
+    /* ==========================================
+       OPTIMIERUNG FÜR HOCHFORMAT (2-Zeilen-Layout)
+       ========================================== */
     @media (orientation: portrait) {
-      .table-head, .row {
-        grid-template-columns: 16% 32% 20% 18% 14%;
-        padding: 0 2.5vw;
+      header {
+        padding: 14px 16px;
       }
+
       .station-title {
-        font-size: 1.3rem;
+        font-size: 1.25rem;
+      }
+
+      .station-sub {
+        font-size: 0.85rem;
+      }
+
+      .clock {
+        font-size: 1.55rem;
+      }
+
+      .status-line {
+        font-size: 0.72rem;
+      }
+
+      .reset-btn {
+        padding: 6px 12px;
+        font-size: 0.8rem;
+      }
+
+      /* Tabellenkopf im Hochformat ausblenden, Labels stehen direkt bei den Zeiten */
+      .table-head {
+        display: none;
+      }
+
+      .row {
+        height: auto;
+        min-height: 82px;
+        padding: 12px 16px;
+        grid-template-columns: auto 1fr auto;
+        grid-template-areas:
+          "badge dest countdown"
+          "dep   arr  countdown";
+        column-gap: 12px;
+        row-gap: 8px;
+        align-items: center;
+      }
+
+      .cell-badge {
+        grid-area: badge;
+      }
+
+      .line-badge {
+        min-width: 2.6rem;
+        height: 1.7rem;
+        padding: 0 7px;
+        font-size: 1rem;
+        border-radius: 5px;
+      }
+
+      .destination {
+        grid-area: dest;
+        font-size: 1.05rem;
+        padding-right: 0;
+      }
+
+      .cell-dep {
+        grid-area: dep;
+        align-items: flex-start;
+        text-align: left;
+      }
+
+      .cell-arr {
+        grid-area: arr;
+        align-items: flex-start;
+        text-align: left;
+      }
+
+      .mobile-label {
+        display: inline;
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-right: 4px;
+        font-weight: 600;
+      }
+
+      .time-main {
+        font-size: 0.95rem;
+        gap: 5px;
+        white-space: nowrap;
+      }
+
+      .delay-tag {
+        font-size: 0.82rem;
+      }
+
+      .time-sub {
+        font-size: 0.74rem;
+      }
+
+      .countdown {
+        grid-area: countdown;
+        font-size: 1.55rem;
+        min-width: 44px;
       }
     }
   </style>
@@ -337,11 +440,11 @@
     // ==========================================
     const FROM_STATION       = "Baden, Badener Tor";
     const TO_STATION         = "Baden, Bahnhof West";
-    const MAX_ROWS           = 24;      // Mehr Verbindungen laden zum Runterscrollen
-    const REFRESH_MS         = 30000;   // Alle 30 Sekunden aktualisieren
-    const SCROLL_RESET_MS    = 45000;   // Nach 45 Sek. ohne Scrollen zurück nach oben
-    const MIN_WALK_MINUTES   = 1;       // Gehzeit zur Haltestelle (Min.)
-    const LOOKBACK_MINUTES   = 10;      // Wie weit in die Vergangenheit nach verspäteten Bussen suchen
+    const MAX_ROWS           = 24;
+    const REFRESH_MS         = 30000;
+    const SCROLL_RESET_MS    = 45000;
+    const MIN_WALK_MINUTES   = 1;
+    const LOOKBACK_MINUTES   = 10;
 
     const board = document.getElementById("board");
     const resetBtn = document.getElementById("resetBtn");
@@ -477,7 +580,6 @@
       const liveDot = document.getElementById("liveDot");
 
       const now = new Date();
-      // 1. Batch startet LOOKBACK_MINUTES in der Vergangenheit, damit stark verspätete Busse noch erfasst werden
       const startLookback = new Date(now.getTime() - LOOKBACK_MINUTES * 60000);
       const later = new Date(now.getTime() + 40 * 60000);
 
@@ -490,8 +592,6 @@
         const allConnections = [...batch1, ...batch2];
         const validRows = [];
         const seenKeys = new Set();
-
-        // Mindest-Zeitstempel = jetzt + Gehzeit (1 Min.)
         const reachableCutoffMs = now.getTime() + (MIN_WALK_MINUTES * 60000) - 10000;
 
         for (const conn of allConnections) {
@@ -510,7 +610,6 @@
             ? new Date(busSection.departure.prognosis.departure)
             : addMinutes(depPlannedStr, depDelay);
 
-          // Nur anzeigen, wenn die EFFEKTIVE Abfahrt noch erreichbar ist (>= 1 Min. Gehzeit)
           if (!depRealDate || depRealDate.getTime() < reachableCutoffMs) {
             continue;
           }
@@ -539,7 +638,6 @@
           });
         }
 
-        // Chronologisch nach effektiver Abfahrt sortieren
         validRows.sort((a, b) => a.sortTime - b.sortTime);
         const displayRows = validRows.slice(0, MAX_ROWS);
 
@@ -559,14 +657,14 @@
 
             return `
               <div class="row">
-                <div><span class="line-badge ${item.badgeClass}">${item.lineNum}</span></div>
+                <div class="cell-badge"><span class="line-badge ${item.badgeClass}">${item.lineNum}</span></div>
                 <div class="destination">${item.destination}</div>
-                <div class="time-col">
-                  <div class="time-main">${item.depPlanned}${depDelayHtml}</div>
+                <div class="time-col cell-dep">
+                  <div class="time-main"><span class="mobile-label">Ab Tor</span>${item.depPlanned}${depDelayHtml}</div>
                   <div class="time-sub">${item.depDelay > 0 ? 'eff. ' + formatHHMM(addMinutesFromHHMM(item.depPlanned, item.depDelay)) : 'Plan'}</div>
                 </div>
-                <div class="time-col">
-                  <div class="time-main">${arrMainTime}</div>
+                <div class="time-col cell-arr">
+                  <div class="time-main"><span class="mobile-label">An West</span>${arrMainTime}</div>
                   ${arrSubHtml}
                 </div>
                 <div class="${countdownClass}">${item.diffMin}'</div>
