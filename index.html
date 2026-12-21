@@ -37,7 +37,7 @@
       flex-direction: column;
     }
 
-    /* Kopfzeile (komplett schwarz mit gelber Trennlinie) */
+    /* Kopfzeile */
     header {
       background-color: var(--bg-black);
       border-bottom: 2px solid var(--accent-yellow);
@@ -280,17 +280,18 @@
     .message-box {
       height: 100%;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 1.4rem;
+      gap: 12px;
+      font-size: 1.2rem;
       color: var(--text-muted);
       text-align: center;
       padding: 2rem;
+      cursor: pointer;
     }
 
-    /* ==========================================
-       KOMPAKTE EINZEILIGE HOCHFORMAT-OPTIMIERUNG
-       ========================================== */
+    /* KOMPAKTE EINZEILIGE HOCHFORMAT-OPTIMIERUNG */
     @media (orientation: portrait) {
       header {
         padding: 12px 10px;
@@ -332,7 +333,7 @@
       }
 
       .row {
-        height: calc(100% / 9); /* Ca. 9 kompakte Zeilen gleichzeitig sichtbar */
+        height: calc(100% / 9);
         min-height: 52px;
       }
 
@@ -410,6 +411,8 @@
     const TO_STATION         = "Baden, Bahnhof West";
     const MAX_ROWS           = 24;
     const REFRESH_MS         = 30000;
+    const RETRY_MS           = 5000;    // Bei Fehler schneller erneut versuchen
+    const FETCH_TIMEOUT_MS   = 8000;    // Nach 8 Sek. Timeout auslösen
     const SCROLL_RESET_MS    = 45000;
     const MIN_WALK_MINUTES   = 1;
     const LOOKBACK_MINUTES   = 10;
@@ -417,6 +420,9 @@
     const board = document.getElementById("board");
     const resetBtn = document.getElementById("resetBtn");
     let scrollResetTimer = null;
+    let hasLoadedOnce = false;
+    let nextFetchTimer = null;
+    let isFetching = false;
 
     // ==========================================
     // UHRZEIT & WAKE LOCK / VOLLBILD
@@ -455,9 +461,11 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         requestWakeLock();
-        fetchConnections();
+        scheduleFetch(0);
       }
     });
+
+    window.addEventListener("online", () => scheduleFetch(500));
 
     // ==========================================
     // SCROLL-VERHALTEN & RESET AUF AKTUELLE ZEIT
@@ -531,19 +539,35 @@
       return { date: `${yyyy}-${mm}-${dd}`, time: `${hh}:${min}` };
     }
 
+    function scheduleFetch(delayMs) {
+      clearTimeout(nextFetchTimer);
+      nextFetchTimer = setTimeout(fetchConnections, delayMs);
+    }
+
     // ==========================================
-    // DATEN ABRUFEN & RENDERN
+    // DATEN ABRUFEN (MIT TIMEOUT & FEHLERTOLERANZ)
     // ==========================================
     async function fetchBatch(targetDate) {
       const { date, time } = formatQueryParams(targetDate);
       const url = `https://transport.opendata.ch/v1/connections?from=${encodeURIComponent(FROM_STATION)}&to=${encodeURIComponent(TO_STATION)}&date=${date}&time=${time}&limit=16`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error("API-Fehler " + res.status);
-      const data = await res.json();
-      return data.connections || [];
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+      try {
+        const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
+        if (!res.ok) throw new Error("API-Fehler " + res.status);
+        const data = await res.json();
+        return data.connections || [];
+      } finally {
+        clearTimeout(timeoutId);
+      }
     }
 
     async function fetchConnections() {
+      if (isFetching) return;
+      isFetching = true;
+
       const statusText = document.getElementById("statusText");
       const liveDot = document.getElementById("liveDot");
 
@@ -552,12 +576,21 @@
       const later = new Date(now.getTime() + 40 * 60000);
 
       try {
-        const [batch1, batch2] = await Promise.all([
+        const results = await Promise.allSettled([
           fetchBatch(startLookback),
           fetchBatch(later)
         ]);
 
-        const allConnections = [...batch1, ...batch2];
+        const successfulBatches = results
+          .filter(r => r.status === "fulfilled")
+          .map(r => r.value);
+
+        if (successfulBatches.length === 0) {
+          const firstErr = results[0]?.reason;
+          throw firstErr || new Error("Keine Antwort von der API");
+        }
+
+        const allConnections = successfulBatches.flat();
         const validRows = [];
         const seenKeys = new Set();
         const reachableCutoffMs = now.getTime() + (MIN_WALK_MINUTES * 60000) - 10000;
@@ -605,3 +638,68 @@
             sortTime: depRealDate.getTime()
           });
         }
+
+        validRows.sort((a, b) => a.sortTime - b.sortTime);
+        const displayRows = validRows.slice(0, MAX_ROWS);
+
+        const prevScrollTop = board.scrollTop;
+
+        if (displayRows.length === 0) {
+          board.innerHTML = `<div class="message-box">Aktuell keine erreichbaren Busverbindungen gefunden.</div>`;
+        } else {
+          board.innerHTML = displayRows.map(item => {
+            const depDelayHtml = item.depDelay > 0 ? `<span class="delay-tag">+${item.depDelay}'</span>` : "";
+            const arrMainTime = item.arrDelay > 0 ? item.arrReal : item.arrPlanned;
+            const arrSubHtml = item.arrDelay > 0
+              ? `<div class="time-sub delayed">${item.arrPlanned} (+${item.arrDelay}')</div>`
+              : `<div class="time-sub">pünktlich</div>`;
+
+            const countdownClass = item.diffMin <= 1 ? "countdown now" : "countdown";
+
+            return `
+              <div class="row">
+                <div><span class="line-badge ${item.badgeClass}">${item.lineNum}</span></div>
+                <div class="destination">${item.destination}</div>
+                <div class="time-col">
+                  <div class="time-main">${item.depPlanned}${depDelayHtml}</div>
+                  <div class="time-sub">${item.depDelay > 0 ? 'eff. ' + formatHHMM(addMinutesFromHHMM(item.depPlanned, item.depDelay)) : 'Plan'}</div>
+                </div>
+                <div class="time-col">
+                  <div class="time-main">${arrMainTime}</div>
+                  ${arrSubHtml}
+                </div>
+                <div class="${countdownClass}">${item.diffMin}'</div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        board.scrollTop = prevScrollTop;
+        hasLoadedOnce = true;
+
+        liveDot.classList.remove("error");
+        statusText.textContent = "Live • " + now.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
+        scheduleFetch(REFRESH_MS);
+      } catch (err) {
+        console.error(err);
+        liveDot.classList.add("error");
+        const reason = err?.name === "AbortError" ? "Timeout" : "Verbindungsfehler";
+        statusText.textContent = `${reason} – Retry in 5s…`;
+
+        if (!hasLoadedOnce) {
+          board.innerHTML = `
+            <div class="message-box" onclick="scheduleFetch(0)">
+              <div>${reason} beim Laden von transport.opendata.ch</div>
+              <div style="font-size: 0.9rem; color: #ffd000;">Neuer Versuch läuft automatisch (oder hier tippen)</div>
+            </div>`;
+        }
+        scheduleFetch(RETRY_MS);
+      } finally {
+        isFetching = false;
+      }
+    }
+
+    fetchConnections();
+  </script>
+</body>
+</html>
