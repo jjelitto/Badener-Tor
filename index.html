@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#000000">
+  <title>Baden, Badener Tor → Bahnhof West</title>
+  <style>
+    :root {
+      --bg-black: #000000;
+      --border-color: #242424;
+      --border-subtle: #161616;
+      --text-main: #ffffff;
+      --text-muted: #8e96a4;
+      --accent-yellow: #ffd000;
+      --accent-delay: #ff5252;
+      --accent-ontime: #4cd964;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-black);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Kopfzeile (komplett schwarz mit gelber Trennlinie) */
+    header {
+      background-color: var(--bg-black);
+      border-bottom: 2px solid var(--accent-yellow);
+      padding: 1.6vh 3vw;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .station-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3vh;
+    }
+
+    .station-title {
+      font-size: clamp(1.3rem, 3.6vh, 2.4rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .station-sub {
+      font-size: clamp(0.85rem, 2.1vh, 1.3rem);
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .station-sub span {
+      color: var(--accent-yellow);
+      font-weight: 700;
+    }
+
+    /* Rechts: Reset-Pill + Uhr */
+    .right-controls {
+      display: flex;
+      align-items: center;
+      gap: 2vw;
+    }
+
+    .reset-btn {
+      background-color: var(--accent-yellow);
+      color: #000000;
+      border: none;
+      border-radius: 20px;
+      padding: 0.8vh 1.6vw;
+      font-size: clamp(0.85rem, 2.1vh, 1.2rem);
+      font-weight: 800;
+      cursor: pointer;
+      display: none; /* Wird nur eingeblendet, wenn gescrollt wurde */
+      align-items: center;
+      gap: 0.4vw;
+      box-shadow: 0 0 12px rgba(255, 208, 0, 0.25);
+    }
+
+    .reset-btn.visible {
+      display: inline-flex;
+    }
+
+    .reset-btn:active {
+      transform: scale(0.96);
+    }
+
+    .clock-box {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .clock {
+      font-size: clamp(1.5rem, 4.3vh, 2.8rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    .status-line {
+      font-size: clamp(0.7rem, 1.6vh, 0.95rem);
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--accent-ontime);
+      display: inline-block;
+    }
+
+    .live-dot.error {
+      background-color: var(--accent-delay);
+    }
+
+    /* Tabellen-Spaltenköpfe */
+    .table-head {
+      display: grid;
+      grid-template-columns: 12% 34% 22% 18% 14%;
+      padding: 1vh 3vw;
+      background-color: var(--bg-black);
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-muted);
+      font-size: clamp(0.75rem, 1.8vh, 1.1rem);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+
+    .table-head div:nth-child(3),
+    .table-head div:nth-child(4),
+    .table-head div:nth-child(5) {
+      text-align: right;
+    }
+
+    /* Scrollbare Abfahrtsliste */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background-color: var(--bg-black);
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; /* Firefox */
+    }
+
+    main::-webkit-scrollbar {
+      display: none; /* Chrome / Android */
+    }
+
+    .row {
+      height: calc(100% / 6); /* Exakt 6 Zeilen sichtbar, Rest scrollbar */
+      min-height: 54px;
+      display: grid;
+      grid-template-columns: 12% 34% 22% 18% 14%;
+      align-items: center;
+      padding: 0 3vw;
+      background-color: var(--bg-black);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    /* Linien-Badge */
+    .line-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: clamp(2.8rem, 7.5vh, 4.8rem);
+      height: clamp(1.9rem, 4.8vh, 3.1rem);
+      padding: 0 0.7vw;
+      border-radius: 6px;
+      font-size: clamp(1.05rem, 3vh, 1.9rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      background-color: #0055a5;
+    }
+
+    /* Offizielle Linienfarben RVBW Baden & PostAuto */
+    .line-1   { background-color: #e30613; color: #ffffff; } /* Rot */
+    .line-2   { background-color: #0072bc; color: #ffffff; } /* Blau */
+    .line-3   { background-color: #009640; color: #ffffff; } /* Grün */
+    .line-4   { background-color: #f39200; color: #000000; } /* Orange */
+    .line-5   { background-color: #662483; color: #ffffff; } /* Violett */
+    .line-6   { background-color: #009fe3; color: #ffffff; } /* Hellblau */
+    .line-7   { background-color: #e6007e; color: #ffffff; } /* Magenta */
+    .line-8   { background-color: #82368c; color: #ffffff; } /* Purpur */
+    .line-9   { background-color: #95c11f; color: #000000; } /* Hellgrün */
+    .line-10  { background-color: #006633; color: #ffffff; } /* Dunkelgrün */
+    .line-11  { background-color: #b17f4a; color: #ffffff; } /* Braun */
+    .line-12  { background-color: #5bc5f2; color: #000000; } /* Cyan */
+    .line-pag { background-color: #ffcc00; color: #000000; } /* PostAuto */
+
+    /* Ziel */
+    .destination {
+      font-size: clamp(1.1rem, 3.1vh, 2rem);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-right: 1vw;
+    }
+
+    /* Abfahrt & Ankunft */
+    .time-col {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .time-main {
+      font-size: clamp(1.1rem, 3vh, 1.9rem);
+      font-weight: 700;
+      display: flex;
+      align-items: baseline;
+      gap: 0.5vw;
+    }
+
+    .delay-tag {
+      font-size: clamp(0.85rem, 2.2vh, 1.35rem);
+      font-weight: 800;
+      color: var(--accent-delay);
+    }
+
+    .time-sub {
+      font-size: clamp(0.72rem, 1.7vh, 1rem);
+      color: var(--text-muted);
+    }
+
+    .time-sub.delayed {
+      color: #ff8a80;
+    }
+
+    /* Countdown in Minuten */
+    .countdown {
+      text-align: right;
+      font-size: clamp(1.35rem, 3.8vh, 2.5rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-yellow);
+    }
+
+    .countdown.now {
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .message-box {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 2rem;
+    }
+
+    /* Hochformat-Anpassung */
+    @media (orientation: portrait) {
+      .table-head, .row {
+        grid-template-columns: 16% 32% 20% 18% 14%;
+        padding: 0 2.5vw;
+      }
+      .station-title {
+        font-size: 1.3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header id="header">
+    <div class="station-info">
+      <div class="station-title">Baden, Badener Tor</div>
+      <div class="station-sub">Richtung <span>Baden, Bahnhof West</span></div>
+    </div>
+
+    <div class="right-controls">
+      <button class="reset-btn" id="resetBtn" title="Zurück nach oben">↑ Jetzt</button>
+
+      <div class="clock-box">
+        <div class="clock" id="clock">--:--:--</div>
+        <div class="status-line">
+          <span class="live-dot" id="liveDot"></span>
+          <span id="statusText">Verbinde…</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="table-head">
+    <div>Linie</div>
+    <div>Ziel</div>
+    <div>Ab Tor</div>
+    <div>An Bhf West</div>
+    <div>In</div>
+  </div>
+
+  <main id="board">
+    <div class="message-box">Lade Echtzeitdaten von transport.opendata.ch…</div>
+  </main>
+
+  <script>
+    // ==========================================
+    // KONFIGURATION
+    // ==========================================
+    const FROM_STATION       = "Baden, Badener Tor";
+    const TO_STATION         = "Baden, Bahnhof West";
+    const MAX_ROWS           = 24;      // Mehr Verbindungen laden zum Runterscrollen
+    const REFRESH_MS         = 30000;   // Alle 30 Sekunden aktualisieren
+    const SCROLL_RESET_MS    = 45000;   // Nach 45 Sek. ohne Scrollen zurück nach oben
+
+    const board = document.getElementById("board");
+    const resetBtn = document.getElementById("resetBtn");
+    let scrollResetTimer = null;
+
+    // ==========================================
+    // UHRZEIT & WAKE LOCK / VOLLBILD
+    // ==========================================
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock").textContent = now.toLocaleTimeString("de-CH", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    let wakeLock = null;
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator) {
+          wakeLock = await navigator.wakeLock.request("screen");
+        }
+      } catch (err) {
+        console.log("WakeLock nicht verfügbar:", err);
+      }
+    }
+
+    document.body.addEventListener("click", (e) => {
+      if (!e.target.closest("#resetBtn")) {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      }
+      requestWakeLock();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        requestWakeLock();
+        fetchConnections();
+      }
+    });
+
+    // ==========================================
+    // SCROLL-VERHALTEN & RESET AUF AKTUELLE ZEIT
+    // ==========================================
+    function resetScrollToNow() {
+      board.scrollTo({ top: 0, behavior: "smooth" });
+      resetBtn.classList.remove("visible");
+      clearTimeout(scrollResetTimer);
+    }
+
+    board.addEventListener("scroll", () => {
+      if (board.scrollTop > 20) {
+        resetBtn.classList.add("visible");
+        clearTimeout(scrollResetTimer);
+        scrollResetTimer = setTimeout(resetScrollToNow, SCROLL_RESET_MS);
+      } else {
+        resetBtn.classList.remove("visible");
+        clearTimeout(scrollResetTimer);
+      }
+    });
+
+    resetBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      resetScrollToNow();
+    });
+
+    // ==========================================
+    // HILFSFUNKTIONEN FÜR ZEITEN & FARBEN
+    // ==========================================
+    function formatHHMM(isoString) {
+      if (!isoString) return "--:--";
+      const d = new Date(isoString);
+      return d.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function addMinutes(isoString, mins) {
+      if (!isoString) return null;
+      const d = new Date(isoString);
+      d.setMinutes(d.getMinutes() + (mins || 0));
+      return d;
+    }
+
+    function addMinutesFromHHMM(hhmm, mins) {
+      const [h, m] = hhmm.split(":").map(Number);
+      const d = new Date();
+      d.setHours(h, m + mins, 0, 0);
+      return d.toISOString();
+    }
+
+    function getLineNumber(section) {
+      if (!section || !section.journey) return "?";
+      const num = section.journey.number || section.journey.name || "";
+      return num.replace(/^0+/, "") || "?";
+    }
+
+    function getBadgeClass(section, lineNum) {
+      const operator = (section?.journey?.operator || "").toUpperCase();
+      const numInt = parseInt(lineNum, 10);
+      if (operator === "PAG" || (numInt >= 300 && numInt <= 399)) {
+        return "line-pag";
+      }
+      return `line-${lineNum}`;
+    }
+
+    function formatQueryParams(targetDate) {
+      const yyyy = targetDate.getFullYear();
+      const mm = String(targetDate.getMonth() + 1).padStart(2, "0");
+      const dd = String(targetDate.getDate()).padStart(2, "0");
+      const hh = String(targetDate.getHours()).padStart(2, "0");
+      const min = String(targetDate.getMinutes()).padStart(2, "0");
+      return { date: `${yyyy}-${mm}-${dd}`, time: `${hh}:${min}` };
+    }
+
+    // ==========================================
+    // DATEN ABRUFEN & RENDERN (2 WELLEN FÜR MEHR VERBINDUNGEN)
+    // ==========================================
+    async function fetchBatch(targetDate) {
+      const { date, time } = formatQueryParams(targetDate);
+      const url = `https://transport.opendata.ch/v1/connections?from=${encodeURIComponent(FROM_STATION)}&to=${encodeURIComponent(TO_STATION)}&date=${date}&time=${time}&limit=16`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("API-Fehler " + res.status);
+      const data = await res.json();
+      return data.connections || [];
+    }
+
+    async function fetchConnections() {
+      const statusText = document.getElementById("statusText");
+      const liveDot = document.getElementById("liveDot");
+
+      const now = new Date();
+      const later = new Date(now.getTime() + 45 * 60000); // Zweite Abfrage ab +45 Min.
+
+      try {
+        const [batch1, batch2] = await Promise.all([
+          fetchBatch(now),
+          fetchBatch(later)
+        ]);
+
+        const allConnections = [...batch1, ...batch2];
+        const validRows = [];
+        const seenKeys = new Set();
+        const cutoffTime = now.getTime() - 20000;
+
+        for (const conn of allConnections) {
+          const busSection = (conn.sections || []).find(s => s.journey !== null);
+          if (!busSection) continue;
+
+          const depPlannedStr = busSection.departure.departure;
+          const lineNum = getLineNumber(busSection);
+          const uniqueKey = `${depPlannedStr}_${lineNum}`;
+
+          // Duplikate zwischen Batch 1 und Batch 2 herausfiltern
+          if (seenKeys.has(uniqueKey)) continue;
+          seenKeys.add(uniqueKey);
+
+          const depDelay = busSection.departure.delay || 0;
+          const depRealDate = busSection.departure.prognosis?.departure
+            ? new Date(busSection.departure.prognosis.departure)
+            : addMinutes(depPlannedStr, depDelay);
+
+          if (!depRealDate || depRealDate.getTime() < cutoffTime) {
+            continue;
+          }
+
+          const arrPlannedStr = busSection.arrival.arrival;
+          const arrDelay = busSection.arrival.delay !== null ? busSection.arrival.delay : depDelay;
+          const arrRealDate = busSection.arrival.prognosis?.arrival
+            ? new Date(busSection.arrival.prognosis.arrival)
+            : addMinutes(arrPlannedStr, arrDelay);
+
+          const diffMin = Math.max(0, Math.round((depRealDate.getTime() - now.getTime()) / 60000));
+          const badgeClass = getBadgeClass(busSection, lineNum);
+          const destination = busSection.journey.to || TO_STATION;
+
+          validRows.push({
+            lineNum,
+            badgeClass,
+            destination,
+            depPlanned: formatHHMM(depPlannedStr),
+            depDelay,
+            arrPlanned: formatHHMM(arrPlannedStr),
+            arrReal: arrRealDate ? arrRealDate.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" }) : formatHHMM(arrPlannedStr),
+            arrDelay,
+            diffMin,
+            sortTime: depRealDate.getTime()
+          });
+        }
+
+        // Chronologisch sortieren und auf MAX_ROWS begrenzen
+        validRows.sort((a, b) => a.sortTime - b.sortTime);
+        const displayRows = validRows.slice(0, MAX_ROWS);
+
+        const prevScrollTop = board.scrollTop;
+
+        if (displayRows.length === 0) {
+          board.innerHTML = `<div class="message-box">Aktuell keine weiteren Busverbindungen gefunden.</div>`;
+        } else {
+          board.innerHTML = displayRows.map(item => {
+            const depDelayHtml = item.depDelay > 0 ? `<span class="delay-tag">+${item.depDelay}'</span>` : "";
+            const arrMainTime = item.arrDelay > 0 ? item.arrReal : item.arrPlanned;
+            const arrSubHtml = item.arrDelay > 0
+              ? `<div class="time-sub delayed">Plan ${item.arrPlanned} (+${item.arrDelay}')</div>`
+              : `<div class="time-sub">pünktlich</div>`;
+
+            const countdownHtml = item.diffMin === 0
+              ? `<div class="countdown now">🚌</div>`
+              : `<div class="countdown">${item.diffMin}'</div>`;
+
+            return `
+              <div class="row">
+                <div><span class="line-badge ${item.badgeClass}">${item.lineNum}</span></div>
+                <div class="destination">${item.destination}</div>
+                <div class="time-col">
+                  <div class="time-main">${item.depPlanned}${depDelayHtml}</div>
+                  <div class="time-sub">${item.depDelay > 0 ? 'eff. ' + formatHHMM(addMinutesFromHHMM(item.depPlanned, item.depDelay)) : 'Plan'}</div>
+                </div>
+                <div class="time-col">
+                  <div class="time-main">${arrMainTime}</div>
+                  ${arrSubHtml}
+                </div>
+                ${countdownHtml}
+              </div>
+            `;
+          }).join("");
+        }
+
+        // Scroll-Position beim Hintergrund-Update beibehalten
+        board.scrollTop = prevScrollTop;
+
+        liveDot.classList.remove("error");
+        statusText.textContent = "Live • " + now.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
+      } catch (err) {
+        console.error(err);
+        liveDot.classList.add("error");
+        statusText.textContent = "Verbindungsfehler – neuer Versuch…";
+      }
+    }
+
+    fetchConnections();
+    setInterval(fetchConnections, REFRESH_MS);
+  </script>
+</body>
+</html>
