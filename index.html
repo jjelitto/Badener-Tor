@@ -87,7 +87,7 @@
       font-size: clamp(0.85rem, 2.1vh, 1.2rem);
       font-weight: 800;
       cursor: pointer;
-      display: none; /* Wird nur eingeblendet, wenn gescrollt wurde */
+      display: none;
       align-items: center;
       gap: 0.4vw;
       box-shadow: 0 0 12px rgba(255, 208, 0, 0.25);
@@ -164,15 +164,15 @@
       background-color: var(--bg-black);
       scroll-behavior: smooth;
       -webkit-overflow-scrolling: touch;
-      scrollbar-width: none; /* Firefox */
+      scrollbar-width: none;
     }
 
     main::-webkit-scrollbar {
-      display: none; /* Chrome / Android */
+      display: none;
     }
 
     .row {
-      height: calc(100% / 6); /* Exakt 6 Zeilen sichtbar, Rest scrollbar */
+      height: calc(100% / 6);
       min-height: 54px;
       display: grid;
       grid-template-columns: 12% 34% 22% 18% 14%;
@@ -199,19 +199,19 @@
     }
 
     /* Offizielle Linienfarben RVBW Baden & PostAuto */
-    .line-1   { background-color: #e30613; color: #ffffff; } /* Rot */
-    .line-2   { background-color: #0072bc; color: #ffffff; } /* Blau */
-    .line-3   { background-color: #009640; color: #ffffff; } /* Grün */
-    .line-4   { background-color: #f39200; color: #000000; } /* Orange */
-    .line-5   { background-color: #662483; color: #ffffff; } /* Violett */
-    .line-6   { background-color: #009fe3; color: #ffffff; } /* Hellblau */
-    .line-7   { background-color: #e6007e; color: #ffffff; } /* Magenta */
-    .line-8   { background-color: #82368c; color: #ffffff; } /* Purpur */
-    .line-9   { background-color: #95c11f; color: #000000; } /* Hellgrün */
-    .line-10  { background-color: #006633; color: #ffffff; } /* Dunkelgrün */
-    .line-11  { background-color: #b17f4a; color: #ffffff; } /* Braun */
-    .line-12  { background-color: #5bc5f2; color: #000000; } /* Cyan */
-    .line-pag { background-color: #ffcc00; color: #000000; } /* PostAuto */
+    .line-1   { background-color: #e30613; color: #ffffff; }
+    .line-2   { background-color: #0072bc; color: #ffffff; }
+    .line-3   { background-color: #009640; color: #ffffff; }
+    .line-4   { background-color: #f39200; color: #000000; }
+    .line-5   { background-color: #662483; color: #ffffff; }
+    .line-6   { background-color: #009fe3; color: #ffffff; }
+    .line-7   { background-color: #e6007e; color: #ffffff; }
+    .line-8   { background-color: #82368c; color: #ffffff; }
+    .line-9   { background-color: #95c11f; color: #000000; }
+    .line-10  { background-color: #006633; color: #ffffff; }
+    .line-11  { background-color: #b17f4a; color: #ffffff; }
+    .line-12  { background-color: #5bc5f2; color: #000000; }
+    .line-pag { background-color: #ffcc00; color: #000000; }
 
     /* Ziel */
     .destination {
@@ -266,12 +266,13 @@
     }
 
     .countdown.now {
+      color: var(--accent-delay);
       animation: pulse 1.2s infinite;
     }
 
     @keyframes pulse {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.25; }
+      50% { opacity: 0.35; }
     }
 
     .message-box {
@@ -339,6 +340,8 @@
     const MAX_ROWS           = 24;      // Mehr Verbindungen laden zum Runterscrollen
     const REFRESH_MS         = 30000;   // Alle 30 Sekunden aktualisieren
     const SCROLL_RESET_MS    = 45000;   // Nach 45 Sek. ohne Scrollen zurück nach oben
+    const MIN_WALK_MINUTES   = 1;       // Gehzeit zur Haltestelle (Min.)
+    const LOOKBACK_MINUTES   = 10;      // Wie weit in die Vergangenheit nach verspäteten Bussen suchen
 
     const board = document.getElementById("board");
     const resetBtn = document.getElementById("resetBtn");
@@ -458,7 +461,7 @@
     }
 
     // ==========================================
-    // DATEN ABRUFEN & RENDERN (2 WELLEN FÜR MEHR VERBINDUNGEN)
+    // DATEN ABRUFEN & RENDERN
     // ==========================================
     async function fetchBatch(targetDate) {
       const { date, time } = formatQueryParams(targetDate);
@@ -474,18 +477,22 @@
       const liveDot = document.getElementById("liveDot");
 
       const now = new Date();
-      const later = new Date(now.getTime() + 45 * 60000); // Zweite Abfrage ab +45 Min.
+      // 1. Batch startet LOOKBACK_MINUTES in der Vergangenheit, damit stark verspätete Busse noch erfasst werden
+      const startLookback = new Date(now.getTime() - LOOKBACK_MINUTES * 60000);
+      const later = new Date(now.getTime() + 40 * 60000);
 
       try {
         const [batch1, batch2] = await Promise.all([
-          fetchBatch(now),
+          fetchBatch(startLookback),
           fetchBatch(later)
         ]);
 
         const allConnections = [...batch1, ...batch2];
         const validRows = [];
         const seenKeys = new Set();
-        const cutoffTime = now.getTime() - 20000;
+
+        // Mindest-Zeitstempel = jetzt + Gehzeit (1 Min.)
+        const reachableCutoffMs = now.getTime() + (MIN_WALK_MINUTES * 60000) - 10000;
 
         for (const conn of allConnections) {
           const busSection = (conn.sections || []).find(s => s.journey !== null);
@@ -495,7 +502,6 @@
           const lineNum = getLineNumber(busSection);
           const uniqueKey = `${depPlannedStr}_${lineNum}`;
 
-          // Duplikate zwischen Batch 1 und Batch 2 herausfiltern
           if (seenKeys.has(uniqueKey)) continue;
           seenKeys.add(uniqueKey);
 
@@ -504,7 +510,8 @@
             ? new Date(busSection.departure.prognosis.departure)
             : addMinutes(depPlannedStr, depDelay);
 
-          if (!depRealDate || depRealDate.getTime() < cutoffTime) {
+          // Nur anzeigen, wenn die EFFEKTIVE Abfahrt noch erreichbar ist (>= 1 Min. Gehzeit)
+          if (!depRealDate || depRealDate.getTime() < reachableCutoffMs) {
             continue;
           }
 
@@ -514,7 +521,7 @@
             ? new Date(busSection.arrival.prognosis.arrival)
             : addMinutes(arrPlannedStr, arrDelay);
 
-          const diffMin = Math.max(0, Math.round((depRealDate.getTime() - now.getTime()) / 60000));
+          const diffMin = Math.max(1, Math.round((depRealDate.getTime() - now.getTime()) / 60000));
           const badgeClass = getBadgeClass(busSection, lineNum);
           const destination = busSection.journey.to || TO_STATION;
 
@@ -532,14 +539,14 @@
           });
         }
 
-        // Chronologisch sortieren und auf MAX_ROWS begrenzen
+        // Chronologisch nach effektiver Abfahrt sortieren
         validRows.sort((a, b) => a.sortTime - b.sortTime);
         const displayRows = validRows.slice(0, MAX_ROWS);
 
         const prevScrollTop = board.scrollTop;
 
         if (displayRows.length === 0) {
-          board.innerHTML = `<div class="message-box">Aktuell keine weiteren Busverbindungen gefunden.</div>`;
+          board.innerHTML = `<div class="message-box">Aktuell keine erreichbaren Busverbindungen gefunden.</div>`;
         } else {
           board.innerHTML = displayRows.map(item => {
             const depDelayHtml = item.depDelay > 0 ? `<span class="delay-tag">+${item.depDelay}'</span>` : "";
@@ -548,9 +555,7 @@
               ? `<div class="time-sub delayed">Plan ${item.arrPlanned} (+${item.arrDelay}')</div>`
               : `<div class="time-sub">pünktlich</div>`;
 
-            const countdownHtml = item.diffMin === 0
-              ? `<div class="countdown now">🚌</div>`
-              : `<div class="countdown">${item.diffMin}'</div>`;
+            const countdownClass = item.diffMin <= 1 ? "countdown now" : "countdown";
 
             return `
               <div class="row">
@@ -564,13 +569,12 @@
                   <div class="time-main">${arrMainTime}</div>
                   ${arrSubHtml}
                 </div>
-                ${countdownHtml}
+                <div class="${countdownClass}">${item.diffMin}'</div>
               </div>
             `;
           }).join("");
         }
 
-        // Scroll-Position beim Hintergrund-Update beibehalten
         board.scrollTop = prevScrollTop;
 
         liveDot.classList.remove("error");
